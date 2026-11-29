@@ -63,6 +63,8 @@ tssh 和 tsshd 的工作方式与 ssh 完全相同，没有计划支持本地回
 
 - `tsshd` 进程会随机侦听一个 61001 到 61999 之间的 UDP 端口（可通过 `TsshdPort` 配置自定义），并将其端口和几个密钥通过 ssh 通道发回给 `tssh` 进程。登录的 ssh 连接会被关闭，然后 `tssh` 进程通过 UDP 与 `tsshd` 进程通讯。
 
+- `tsshd` 进程会在所有本地 IPv4 和 IPv6 地址上侦听该端口（`--ipv4` 或 `--ipv6` 可限定为一种地址族），直到进程退出，因此防火墙需要对两种地址族都放行该端口。在 Windows 上，以及 FreeBSD 的 IPv4，会侦听启动时存在的每个网卡地址。除非指定了地址族，`tssh` 每次连接和重连时都会同时尝试 IPv4 和 IPv6，并使用 `tsshd` 最先响应的那一个。使用 `ProxyCommand` 时，则由该命令决定地址族。
+
 ## 安装方法
 
 - Ubuntu 可用 apt 安装
@@ -306,6 +308,7 @@ Host xxx
     #!! UdpMTU 1400
     #!! UdpSessionAttach no
     #!! UdpSessionName xxx
+    #!! UdpCompression zstd
 ```
 
 - `UdpMode`: `no` (默认为`no`: tssh 工作在 TCP 模式), `yes` (默认协议: `QUIC`), `QUIC` ([QUIC](https://github.com/quic-go/quic-go) 协议：速度更快), `KCP` ([KCP](https://github.com/xtaci/kcp-go) 协议：延迟更低).
@@ -333,6 +336,8 @@ Host xxx
 - `UdpSessionAttach`: 默认为 `no`。配置为 `yes` 时，允许附加到服务器上已存在的会话；同时，本次登录的会话也会运行在可附加模式下，支持后续在其他设备或网络下重新登录时附加。
 
 - `UdpSessionName`: 自定义会话名称。仅在 `UdpSessionAttach` 配置为 `yes` 或通过 `--attach` 参数登录时生效。若服务器端已存在该名称的会话，将直接附加；若不存在，则以此名称创建新会话，供后续登录时自动附加。
+
+- `UdpCompression`：设置为 `zstd` 时，启用 UDP 会话输出的 Zstandard 压缩。服务端支持时默认使用 `zstd`。设置为 `none` 可禁用压缩。
 
 ## UDP 端口转发
 
@@ -432,7 +437,6 @@ func handleBusiness(sess Session) {
 
 1.  **检测指令**：在 Wish 中间件中捕获客户端执行 `tsshd` 的请求。
 2.  **二次启动**：在服务端本地启动一个子进程（当前程序的 tsshd 模式）。
-3.  **环境继承**：将当前的连接信息（如 `SSH_CONNECTION`）传递给子进程。
 
 ### C. 为什么选择这种架构？
 

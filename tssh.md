@@ -516,6 +516,28 @@ trzsz-ssh ( tssh ) with [tsshd](https://github.com/trzsz/tsshd) also supports in
       # Choose either ExpectSendPass? or ExpectSendText? for each interaction; if both are configured, ExpectSendPass? has higher priority
   ```
 
+- Supports configuring `ExpectRegex?` to match the raw server output with Go regular expressions and capture dynamic content for later input:
+
+  ```
+  Host bastion
+      #!! ExpectCount 3  # Configures the number of automated interactions, default is 0 which means no automated interaction
+      #!! ExpectRegex1 Opt>  # Configures the first automated interaction regular expression. Choose either ExpectRegex? or ExpectPattern?; if both are configured, ExpectRegex? takes precedence
+      #!! ExpectSendText1 ls 192.0.2.10\r  # Run the query command
+      #!! ExpectRegex2 (\d{3}):.*192\.0\.2\.10  # Match the output and capture the target server id (for example 006)
+      #!! ExpectSendText2 q\r  # Exit the query result
+      #!! ExpectRegex3 Shell\]\$  # Match the shell prompt
+      #!! ExpectSendText3 open %1\r  # Reference the first capture group of ExpectRegex2 and enter the id automatically
+  ```
+
+  - `ExpectRegex?` uses Go regular expression syntax and matches the raw output returned by the server, not the escaped output shown by `--debug`.
+  - Capture group indices increase globally across all `ExpectRegex?` matches. For example, the first match assigns `%1` to `%3` and the second match starts at `%4`; an index never changes after it is assigned.
+  - Indices greater than 9 use the `%{10}` syntax, and `%1` is equivalent to `%{1}`.
+  - Named captures remain available across all matches and can be referenced as `%{name}`, for example `(?P<id>\d{3})`. Named captures are recommended for references that span multiple steps.
+  - `ExpectRegex?` expands `%h`, `%p`, `%r`, `%n`, `%l`, `%L`, and `%j`; `%%` means a literal `%`. Expanded values are treated as literal text and their regex metacharacters are escaped, so `%n` expanding to `192.0.2.10` becomes `192\.0\.2\.10` without manual escaping.
+  - If both `ExpectRegex?` and `ExpectPattern?` are configured, `ExpectRegex?` takes precedence.
+  - If the target server IP needs to be specified on the command line, set the `Host` alias to the target IP and `HostName` to the bastion host, then use `%n` in `ExpectSendText?`.
+  - If the server output is a TUI list (using ESC cursor control instead of newlines), `.*` can match across rows; use `[^\x1b\r\n]*` to stay within one row.
+
 - Before each `ExpectPattern?` match, one or multiple optional matches can be configured as follows:
 
   ```
@@ -933,6 +955,16 @@ trzsz-ssh ( tssh ) with [tsshd](https://github.com/trzsz/tsshd) also supports in
   - If downloading the `tsshd` installation package fails, you can download and specify it through `--tsshd-bin-path /path/to/tsshd.tar.gz`.
   - Note: `--install-tsshd` does not support Windows server, and does not support jump server (unless using `ProxyJump`).
 
+- `ServerAliveInterval` works the same as OpenSSH by default: a keepalive is sent only when no data has been received from the server for the configured interval. If a proxy, firewall, or bastion only tracks client-to-server activity, continuous server output such as tmux status refreshes or log output prevents keepalives from being sent. Configure `ServerAliveAlways yes` to send a keepalive every `ServerAliveInterval` regardless of server output:
+
+  ```
+  Host server1
+    ServerAliveInterval 5
+    ServerAliveCountMax 6
+    # If configured in ~/.ssh/config, add `#!!` prefix to be compatible with openssh.
+    #!! ServerAliveAlways yes
+  ```
+
 - If `SetTerminalTitle = rtt` is set in `$XDG_CONFIG_HOME/tssh/tssh.conf` ( or `~/.tssh.conf` ), the terminal title will display the current connection RTT (round-trip time), for example: server 12ms. For non-UDP mode, `ServerAliveInterval` must also be configured for RTT to be displayed.
 
 - About changing the terminal title, it can be achieved without `tssh`. It only needs to be configured in the server's shell configuration file (such as `~/.bashrc`):
@@ -1028,6 +1060,7 @@ Host xxx
     #!! UdpMTU 1400
     #!! UdpSessionAttach no
     #!! UdpSessionName xxx
+    #!! UdpCompression zstd
 ```
 
 - `UdpMode`: `no` (the default: tssh works in TCP mode), `yes` (default protocol: `QUIC`), `QUIC` ([QUIC](https://github.com/quic-go/quic-go) protocol: faster speed), `KCP` ([KCP](https://github.com/xtaci/kcp-go) protocol: lower latency).
@@ -1055,6 +1088,8 @@ Host xxx
 - `UdpSessionAttach`: Defaults to `no`. When set to `yes`, it allows attaching to an existing session on the server. Meanwhile, the current session will also be made attachable, allowing you to re-attach to it later when logging in from other devices or networks.
 
 - `UdpSessionName`: Customizes the session name. This only takes effect when `UdpSessionAttach` is set to `yes` or when logging in with the `--attach` argument. If a session with this name already exists on the server, it will attach directly; if not, a new session with this name will be created for automatic attachment in future logins.
+
+- `UdpCompression`: Set to `zstd` to enable Zstandard compression for UDP session output. Defaults to `zstd` when supported by the server. Set to `none` to disable compression.
 
 ### UDP Multiplexing
 
