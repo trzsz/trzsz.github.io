@@ -154,7 +154,7 @@ _Please check [https://trzsz.github.io/py](https://trzsz.github.io/py) for more 
 
   </details>
 
-- Install with Go ( Requires go 1.25 or later )
+- Install with Go ( Requires go 1.26 or later )
 
   <details><summary><code>go install github.com/trzsz/trzsz-go/cmd/...@latest</code></summary>
 
@@ -174,7 +174,7 @@ _Please check [https://trzsz.github.io/py](https://trzsz.github.io/py) for more 
 
   </details>
 
-- Build from source ( Requires go 1.25 or later )
+- Build from source ( Requires go 1.26 or later )
 
   <details><summary><code>sudo make install</code></summary>
 
@@ -273,17 +273,29 @@ _Please check [https://trzsz.github.io/py](https://trzsz.github.io/py) for more 
 ```
 DefaultUploadPath =
 DefaultDownloadPath = /Users/username/Downloads/
+AllowedAutoUploadDirs = ~/Downloads/ '/Users/username/My Documents/'
 DragFileUploadCommand = trz -y
 ProgressColorPair = B14FFF 00FFA3
+ZmodemAutoRename = no
 ```
 
 - If the `DefaultUploadPath` is not empty, the path will be opened by default while choosing upload files.
 
 - If the `DefaultDownloadPath` is not empty, downloading files will be saved to the path automatically instead of asking each time.
 
+  > ⚠️ **Security Warning:** Avoid setting `DefaultDownloadPath` when connecting to untrusted servers. If a server is compromised, an attacker could initiate file transfers and have files saved directly to the configured directory without prompting you to choose a destination. Existing files could also be overwritten if the attacker knows their filenames. Downloaded files are not executed automatically, but they could pose a security risk if you accidentally open or run them later.
+  >
+  > Leaving `DefaultDownloadPath` empty preserves the destination selection dialog for every incoming transfer. This gives you a chance to notice unexpected transfers and cancel them before any files are downloaded. Only configure a default download path for trusted servers.
+
+- The `AllowedAutoUploadDirs` configures the directories allowed for automatic upload (without popping up a file selection dialog). You can configure one or multiple paths separated by spaces. If a path contains spaces, wrap the entire path in single or double quotes. The configured paths must be absolute paths or start with `~/`.
+
+  > ⚠️ **Security Warning:** Use this feature with caution. If a server is compromised and the attacker knows or can guess the absolute paths of the configured directories, they could request that the client automatically upload files from those directories without prompting you for confirmation. Only include directories that you are comfortable allowing automatic uploads from, avoid directories containing sensitive files, and keep the configured paths as narrow as possible.
+
 - The default value of `DragFileUploadCommand` is `trz`, configure it to `trz -y` if you want to overwrite the existing files, configure it to `rz` if you want to use `rz` to upload.
 
 - The `ProgressColorPair` configures the color of the progress bar. You need to configure 2 colors and do not include `#`. The progress bar will gradient from the first color to the second color.
+
+- The `ZmodemAutoRename` configures whether to automatically rename files when file name conflicts occur during Zmodem (`rz`/`sz`) transfers (corresponding to the `-E` option). Valid values are `on`, `true`, `yes`, `1`, `off`, `false`, `no`, and `0`. The default value is `no`.
 
 ### Trouble shooting
 

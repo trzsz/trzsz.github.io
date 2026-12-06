@@ -111,6 +111,10 @@ description: "trzsz-iterm2 is a client integration tool that enables native trzs
 
 ### Default save path
 
+> ⚠️ **Security Warning:** Avoid configuring a default download directory when connecting to untrusted servers. If a server is compromised, an attacker could initiate file transfers and have files written directly to the configured directory without prompting you to choose a destination. Existing files could also be overwritten if the attacker knows their names. Downloaded files are not executed automatically, but they could still pose a security risk if you accidentally open or run them later.
+>
+> Leaving the default download directory unset preserves the destination prompt for every incoming transfer. When a server initiates a file transfer, a dialog will appear asking you where to save the files. This gives you an opportunity to notice an unexpected transfer and cancel it before any files are downloaded. Only configure a default download directory for trusted servers.
+
 If you want to automatically download files to the specified directory instead of asking each time.
 
 e.g.: Automatically download files to `/Users/xxxxx/Downloads`

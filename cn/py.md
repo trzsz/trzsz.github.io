@@ -146,7 +146,27 @@ tsz file1 file2 file3
 
 #### `-f` 后台传输
 
-`trz -f` 或 `tsz -f xxx` ( 加上 `-f` 选项 )，则进入后台传输模式，不阻塞其他输入和输出。要求服务端使用 [go 版](https://github.com/trzsz/trzsz-go) v1.1.8 以上，客户端使用 [tssh](https://github.com/trzsz/trzsz-ssh) v0.1.22 以上，并且中间无跳板机才生效。
+`trz -f` 或 `tsz -f xxx` ( 加上 `-f` 选项 )，则进入后台传输模式，不阻塞其他输入和输出。此功能要求服务端使用 [go 版](https://github.com/trzsz/trzsz-go) v1.1.8 或以上版本，客户端使用 [tssh](https://github.com/trzsz/trzsz-ssh) v0.1.22 或以上版本，并且中间无跳板机才生效。
+
+#### `-F` / `--file` 自动上传指定文件
+
+`trz -F /path/to/file` 或 `trz --file /path/to/file`，可以指定客户端（本地电脑）上的文件或目录，由客户端自动上传到服务器。这里的路径必须是客户端上的绝对路径，而不是服务器上的路径。
+
+`-F` 可以多次指定，以便上传多个文件或目录，例如：
+
+```sh
+trz -F /path/to/file1 -F /path/to/file2
+```
+
+上传目录时，需要同时使用 `-d`（或 `-r`）选项，例如：
+
+```sh
+trz -d -F /path/to/dir
+```
+
+此功能要求服务端使用 [go 版](https://github.com/trzsz/trzsz-go) v1.2.1 或以上版本，客户端使用 [tssh](https://github.com/trzsz/trzsz-ssh) v0.1.27 或以上版本。客户端还需要配置 `AllowedAutoUploadDirs`，指定允许服务器请求自动上传的本地目录。
+
+> ⚠️ **安全提示：** 此功能不会弹出文件选择对话框，也不需要每次上传时再次确认。请谨慎配置 `AllowedAutoUploadDirs`，只授权必要的目录。连接到恶意或已被入侵的服务器时，对方可能在未经你确认的情况下，请求上传这些目录中的文件。
 
 #### 异常处理方法
 

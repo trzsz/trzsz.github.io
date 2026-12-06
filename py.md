@@ -99,7 +99,7 @@ description: "trzsz is a tmux-compatible rz / sz alternative for SSH file transf
 #### `trz` upload files to the remote server
 
 ```
-usage: trz [-h] [-v] [-q] [-y] [-b] [-e] [-d] [-r] [-f] [-B N] [-t N] [-c yes/no/auto] [path]
+usage: trz [-h] [-v] [-q] [-y] [-b] [-e] [-d] [-r] [-f] [-B N] [-t N] [-c yes/no/auto] [-F file] [path]
 
 Receive file(s), similar to rz and compatible with tmux.
 
@@ -120,6 +120,8 @@ optional arguments:
   -t N, --timeout N  timeout ( N seconds ) for each buffer chunk.
                      N <= 0 means never timeout. (default: 20)
   -c yes/no/auto, --compress yes/no/auto   compress type (default: auto)
+  -F file, --file file   absolute path of a file or directory on the client
+                     to upload (can be specified multiple times)
 ```
 
 #### `tsz` download files from the remote server
@@ -147,6 +149,32 @@ optional arguments:
                      N <= 0 means never timeout. (default: 20)
   -c yes/no/auto, --compress yes/no/auto   compress type (default: auto)
 ```
+
+#### `-f` Background transfer
+
+Run the transfer in the background without blocking other terminal input and output.
+
+Requires the [Go version](https://github.com/trzsz/trzsz-go) v1.1.8 or later, the client [tssh](https://github.com/trzsz/trzsz-ssh) v0.1.22 or later. Connections through jump hosts are not supported.
+
+#### `-F` / `--file` Upload files from the client
+
+Specify one or more absolute paths of files or directories on the client (local machine) to upload. Unlike the positional `path` argument, which specifies the destination directory on the remote server, paths passed to `-F` refer to files on the client.
+
+For example, upload multiple files:
+
+```sh
+trz -F /path/to/file1 -F /path/to/file2
+```
+
+To upload a directory, use `-d` (or `-r`):
+
+```sh
+trz -d -F /path/to/directory
+```
+
+This feature requires the [Go version](https://github.com/trzsz/trzsz-go) v1.2.1 or later and the client [tssh](https://github.com/trzsz/trzsz-ssh) v0.1.27 or later. The client must also have `AllowedAutoUploadDirs` configured to authorize the directories from which files can be uploaded.
+
+**Security note:** Files requested through `-F` are uploaded without prompting the user to select or confirm each file. Only authorize directories that trusted servers need access to. A malicious or compromised server may request files from the authorized directories without further confirmation.
 
 #### Trouble shooting
 

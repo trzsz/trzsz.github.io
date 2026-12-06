@@ -64,7 +64,6 @@ _有关 `trzsz ( trz / tsz )` 更详细的文档，请查看 [https://trzsz.gith
 - 传统版本 CentOS / RHEL 可用 yum 安装
 
   <details><summary><code>sudo yum install trzsz</code></summary>
-
   - 国内推荐使用 [wlnmp](https://www.wlnmp.com/install) 源，安装 trzsz 只需要添加 wlnmp 源（ 配置 epel 源不是必须的 ）：
 
     ```sh
@@ -154,7 +153,7 @@ _有关 `trzsz ( trz / tsz )` 更详细的文档，请查看 [https://trzsz.gith
 
   </details>
 
-- 用 Go 直接安装（ 要求 go 1.25 以上 ）
+- 用 Go 直接安装（ 要求 go 1.26 以上 ）
 
   <details><summary><code>go install github.com/trzsz/trzsz-go/cmd/...@latest</code></summary>
 
@@ -174,7 +173,7 @@ _有关 `trzsz ( trz / tsz )` 更详细的文档，请查看 [https://trzsz.gith
 
   </details>
 
-- 用 Go 自己编译（ 要求 go 1.25 以上 ）
+- 用 Go 自己编译（ 要求 go 1.26 以上 ）
 
   <details><summary><code>sudo make install</code></summary>
 
@@ -273,17 +272,29 @@ _有关 `trzsz ( trz / tsz )` 更详细的文档，请查看 [https://trzsz.gith
 ```
 DefaultUploadPath =
 DefaultDownloadPath = /Users/username/Downloads/
+AllowedAutoUploadDirs = ~/Downloads/ '/Users/username/My Documents/'
 DragFileUploadCommand = trz -y
 ProgressColorPair = B14FFF 00FFA3
+ZmodemAutoRename = no
 ```
 
 - 如果 `DefaultUploadPath` 不为空，上传选择文件时会默认打开此目录。
 
 - 如果 `DefaultDownloadPath` 不为空，下载文件时会自动下载到此目录（ 不需要再弹窗选择路径 ）。
 
+  > ⚠️ **安全警告：** 不建议在连接不受信任的服务器时设置 `DefaultDownloadPath`。如果服务器已被攻击者控制，攻击者可能主动向你发起文件传输，文件会在无需你选择保存位置的情况下直接写入预设目录。如果攻击者知道已有文件的名称，还可能覆盖原有文件。下载的文件不会自动执行，但如果之后不慎打开或运行，仍可能带来安全风险。
+  >
+  > 将 `DefaultDownloadPath` 留空，可以保留每次接收文件时的目录选择对话框。当服务器发起非预期的文件传输时，你有机会察觉并取消传输，从而阻止文件下载到本地。建议仅对可信服务器设置默认下载目录。
+
+- `AllowedAutoUploadDirs` 用于配置允许自动上传（无需弹出文件选择对话框）的目录。可以配置一个或多个路径，使用空格分隔。如果路径中包含空格，请使用单引号或双引号将整个路径包裹起来。配置的路径必须是绝对路径，或者以 `~/` 开头。
+
+  > ⚠️ **安全警告：** 请谨慎配置此功能。如果某台服务器被攻击者控制，并且攻击者知道或能够猜到这些配置目录的绝对路径，就可能在无需你确认的情况下，请求客户端自动上传这些目录中的文件。建议只配置确实允许自动上传且不包含敏感文件的目录，并尽量缩小配置范围。
+
 - `DragFileUploadCommand` 的默认值是 `trz`，如果想上传时覆盖现有文件可配置成 `trz -y`，如果想使用 `rz` 上传可配置成 `rz`。
 
 - `ProgressColorPair` 配置进度条的颜色，需要配置 2 个颜色并且不要带 `#`，进度条将从第一个颜色渐变到第二个颜色。
+
+- `ZmodemAutoRename` 用于配置在使用 Zmodem（`rz`/`sz`）传输文件遇到同名冲突时，是否自动重命名文件（对应 `-E` 选项）。支持的有效值为 `on`、`true`、`yes`、`1`、`off`、`false`、`no` 和 `0`（不区分大小写），默认为 `no`。
 
 ## 常见问题
 
